@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Fleet</title>
+<meta name="description" content="Claude Fleet: frontier models directing robot arms. Capability prediction, product proposal and working prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap">
+<style>
+:root{
+  --bg:#faf9f5;--side:#f3f1ea;--card:#ffffff;--ink:#141413;--dim:#6b6a64;--faint:#9a988f;--line:#e5e2d8;
+  --hover:rgba(20,20,19,.05);--active:#e9e6dc;--code:#f5f3ec;--accent:#c6613f;--c1:#2f6fd1;
+  --sans:"Inter",ui-sans-serif,-apple-system,"Segoe UI",system-ui,Arial,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1f1e1d;--side:#191817;--card:#262624;--ink:#f2f0ea;--dim:#a6a49c;--faint:#77756e;--line:#353431;
+  --hover:rgba(255,255,255,.06);--active:#302f2c;--code:#2b2a28;--c1:#7aa7f5;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1f1e1d;--side:#191817;--card:#262624;--ink:#f2f0ea;--dim:#a6a49c;--faint:#77756e;--line:#353431;
+  --hover:rgba(255,255,255,.06);--active:#302f2c;--code:#2b2a28;--c1:#7aa7f5;color-scheme:dark}
+:root{--spark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l1.7 6.4 5.7-3.4-3.4 5.7 6.5 1.8-6.5 1.7 3.4 5.8-5.7-3.4L12 22.5l-1.7-6.4-5.8 3.4 3.4-5.8L1.5 12l6.4-1.7-3.4-5.8 5.8 3.4z'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent);text-underline-offset:2px}
+.spark{display:inline-block;width:20px;height:20px;flex:none;background:var(--accent);-webkit-mask:var(--spark) center/contain no-repeat;mask:var(--spark) center/contain no-repeat}
+
+header{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--side)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:17px;letter-spacing:-.01em;white-space:nowrap;color:inherit;text-decoration:none}
+.brand:hover{color:var(--accent)}
+header .sp{flex:1}
+header nav{display:flex;gap:4px 14px;flex-wrap:wrap}
+header nav a{font-size:13.5px;font-weight:600;color:var(--dim);text-decoration:none;white-space:nowrap}
+header nav a:hover{color:var(--accent)}
+
+main{max-width:68ch;margin:0 auto;padding:40px 16px 80px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;text-wrap:balance;line-height:1.2}
+h1{font-size:clamp(32px,6vw,44px);margin:0 0 8px}
+.byline{color:var(--dim);font-size:14px;margin:0 0 28px}
+h2{font-size:clamp(24px,4.4vw,30px);margin:56px 0 14px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:16px}
+h3{font-size:21px;font-weight:600;margin:36px 0 10px}
+p{margin:0 0 16px}
+ul,ol{margin:0 0 18px;padding-left:1.4em}
+li{margin:0 0 10px}
+li::marker{color:var(--faint)}
+ol li::marker{font-weight:600;color:var(--dim)}
+strong{font-weight:600}
+code{font:0.86em var(--mono);background:var(--code);border:1px solid var(--line);border-radius:5px;padding:.08em .35em}
+
+.toc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 18px;margin:0 0 8px}
+.toc b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600;margin-bottom:6px}
+.toc ol{margin:0;padding:0;list-style:none}
+.toc li{margin:2px 0}
+.toc a{color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:6px 0 20px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14.5px;line-height:1.45}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tbody tr:last-child td{border-bottom:0}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600;background:var(--side)}
+
+figure.chart{margin:24px 0 24px}
+.chartwrap{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px;overflow-x:auto}
+.chartwrap svg{display:block;width:100%;min-width:560px;height:auto}
+figcaption{font-size:13px;color:var(--dim);margin-top:8px}
+figcaption a{color:var(--dim);text-decoration:underline;text-decoration-color:var(--faint)}
+figcaption a:hover{color:var(--accent)}
+figure.chart.wide{width:min(860px,calc(100vw - 32px));position:relative;left:50%;transform:translateX(-50%)}
+figure.chart.wide figcaption{max-width:68ch}
+figure.video{margin:20px 0 24px}
+figure.video video{display:block;width:100%;max-height:60vh;border-radius:12px;border:1px solid var(--line);background:#111}
+.sources{font-size:13px;color:var(--dim)}
+.soon{color:var(--dim);font-style:italic}
+main{padding-top:56px}
+.sources a{color:var(--dim)}
+
+footer{max-width:68ch;margin:0 auto;padding:0 16px 48px;font-size:13px;color:var(--dim)}
+</style>
+<script>
+// #k=CODE on this page (or the older ?k= / ?key=) is passed on to the live console links as #k=CODE.
+// The fragment form is preferred: browsers never send it to the server, so it stays out of request logs.
+document.addEventListener('DOMContentLoaded', () => {
+  // otherwise a key saved by the live console on this device (localStorage 'claude-fleet-key') also counts
+  const q = new URLSearchParams(location.search), hk = new URLSearchParams(location.hash.slice(1));
+  const k = hk.get('k') || q.get('k') || q.get('key');
+  let saved = null; try { saved = localStorage.getItem('claude-fleet-key'); } catch {}
+  if (!k && !saved) return;
+  const target = k ? 'live/#k=' + encodeURIComponent(k) : 'live/';
+  for (const a of document.querySelectorAll('a[href]')) {
+    const h = a.getAttribute('href');
+    if (h === 'live/' || h === 'https://aligned-by-default.github.io/claude-fleet/live/') a.setAttribute('href', target);
+  }
+  const note = document.getElementById('access-note');
+  if (note) note.textContent = k ? 'Your link includes an access key, so you can give the robots instructions.'
+                                 : 'This device has a saved access key, so you can give the robots instructions.';
+});
+</script>
+</head>
+<body>
+<main>
+<article>
+<h1>Claude Fleet</h1>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol><li><a href="#part-1">Part 1 — Capability prediction</a></li><li><a href="#part-2">Part 2 — Product proposal</a></li><li><a href="#part-3">Part 3 — Working prototype</a></li></ol></nav>
+
+<h2 id="part-1">Part 1 — Capability prediction</h2>
+<p><strong>The capability:</strong> the flexibility and simplicity of frontier language models will make it economical to automate manufacturing tasks with off-the-shelf robots that were not worth automating before. It becomes technically viable within 12 months, with cost parity with human labor around 18 months.</p>
+<p>Fable 5.2, released November 9, 2026, scored 64.9 on the RoboDojo simulation benchmark, well ahead of the best dedicated robot model at 50.5. Math and coding became cheap and reliable quickly once models could check their own work, and robot manipulation in simulation can be checked the same way. If robotics follows the same path, it becomes technically viable within 12 months and reaches cost parity around 18 months, as inference gets cheaper and tasks take less time.</p>
+<figure class="video">
+<video autoplay muted loop playsinline preload="metadata" poster="media/aa-robotics-robot.jpg" aria-label="A robot arm driven by a language model doing AA-Robotics tasks such as pressing a button and pouring a drink">
+<source src="media/aa-robotics-robot.mp4" type="video/mp4">
+</video>
+<figcaption>A frontier language model driving a real robot arm on AA-Robotics tasks, sped up. Video: <a href="https://x.com/ArtificialAnlys/status/2131542968603668871">Artificial Analysis</a>.</figcaption>
+</figure>
+<p>Concretely, <a href="https://epoch.ai/publications/the-plunging-price-of-thought">Epoch AI</a> finds that inference costs for SWE tasks fall 4× per year. That rate is conservative: across benchmarks Epoch finds costs at fixed capability falling 13× per year on average, 4.7× for two-year-old capabilities and 75× for new state-of-the-art ones. Extrapolating <a href="https://artificialanalysis.ai/articles/aa-robotics">Artificial Analysis</a>'s first robotics benchmark, which compares robot speed with human speed on the same tasks and tracks how robot speed is trending, <strong>robots break even with average human wages in about 18 months.</strong></p>
+<p>Model capability is also compounding quickly. <a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/">METR's November 2026 report</a> found that:</p>
+<ul>
+<li>General task completion horizons are doubling every 3.6 months.</li>
+<li>Automatically verifiable task horizons are doubling every 1.65 months.</li>
+</ul>
+<p>This extrapolates from a small amount of data: one benchmark result and three months of robot timings. But it matches how math and coding progressed once their answers could be checked automatically, and the cost and speed trends are steady, so the outlook is promising.</p>
+<p>Most of a robot's time goes to thinking, not moving. Some models' robots moved for as little as 6% of the task. If inference ran while the robot is moving and kept pace with it (vision-language-action models already do this), the same tasks could take up to about 16× less time (1 / 0.06), on top of the cost trends above.</p>
+<h3 id="readiness">Characteristics, limitations and readiness</h3>
+<ul>
+<li><strong>Readiness:</strong> TRL 5. Validated on simulation benchmarks and lab robot arms, not yet in production cells.</li>
+<li><strong>Speed:</strong> the main bottleneck, and the part that is not ready yet. A task takes about 30 minutes against a person's 20 seconds, and the robot moves for only 6–23% of that time.</li>
+<li><strong>Cost:</strong> still too expensive for real use. The cheapest model costs about $1.93 per task, against about $0.21 for a person at the average US wage.</li>
+<li><strong>Scalability:</strong> ready today, and the strongest part. These models zero-shot new tasks in new environments on robots they have never seen, with no per-task data collection or training, so one model can serve every cell.</li>
+</ul>
+<div class="tablewrap"><table>
+<thead><tr><th>Rank</th><th>Model</th><th>Type</th><th>Contributor</th><th>Average</th></tr></thead>
+<tbody>
+<tr><td>—</td><td><strong>Fable 5.2</strong></td><td>Agent</td><td>Anthropic</td><td><strong>64.90</strong></td></tr>
+<tr><td>1</td><td>PhysBrain-1.5-VLA-3B</td><td>VLA</td><td>DeepCybo</td><td>50.47</td></tr>
+<tr><td>2</td><td>Logic-S0.5</td><td>WAM</td><td>LogicOrigin</td><td>48.40</td></tr>
+<tr><td>3</td><td>GigaBrain-0.8-WAM-Preview</td><td>WAM</td><td>GigaAI</td><td>45.38</td></tr>
+</tbody>
+</table></div>
+<p class="sources">RoboDojo simulation leaderboard (<a href="https://robodojo-benchmark.com/leaderboard">leaderboard</a>, <a href="https://arxiv.org/abs/2607.04434">paper</a>). Fable 5.2's score is Anthropic's own run.</p>
+<figure class="chart wide">
+<div class="chartwrap"><svg viewBox="0 0 760 300" role="img" aria-label="Inference gets cheaper, robot tasks get faster, and success rises" font-size="11">
+<text x="24" y="26" font-size="16" font-weight="600" fill="var(--ink)">Robots get cheaper, faster and more reliable at the same time</text>
+<text x="24" y="46" font-size="12" fill="var(--dim)">Measured rates only, no extrapolation. Dark dots: top OpenAI Astra models; blue: Claude; grey: others.</text>
+<text x="24" y="76" font-size="13" font-weight="600" fill="var(--ink)">1. Inference: 4× cheaper/yr</text>
+<text x="24" y="94" font-size="10.5" fill="var(--dim)">Agentic rate (blue, SWE-bench), used in chart 4</text>
+<text x="110" y="126" text-anchor="end" font-size="10.5" fill="var(--dim)">FrontierMath</text>
+<line x1="116.0" x2="219.5" y1="122" y2="122" stroke="var(--faint)" stroke-width="6"><title>FrontierMath: 20.7× a year</title></line>
+<text x="223.5" y="126" font-size="10.5" fill="var(--ink)">21×</text>
+<text x="110" y="148" text-anchor="end" font-size="10.5" fill="var(--dim)">AIME</text>
+<line x1="116.0" x2="203.0" y1="144" y2="144" stroke="var(--faint)" stroke-width="6"><title>AIME: 12.8× a year</title></line>
+<text x="207.0" y="148" font-size="10.5" fill="var(--ink)">13×</text>
+<text x="110" y="170" text-anchor="end" font-size="10.5" fill="var(--dim)">GPQA Diamond</text>
+<line x1="116.0" x2="202.8" y1="166" y2="166" stroke="var(--faint)" stroke-width="6"><title>GPQA Diamond: 12.7× a year</title></line>
+<text x="206.8" y="170" font-size="10.5" fill="var(--ink)">13×</text>
+<text x="110" y="192" text-anchor="end" font-size="10.5" fill="var(--dim)">Mystery puzzles</text>
+<line x1="116.0" x2="195.3" y1="188" y2="188" stroke="var(--faint)" stroke-width="6"><title>Mystery puzzles: 10.2× a year</title></line>
+<text x="199.3" y="192" font-size="10.5" fill="var(--ink)">10×</text>
+<text x="110" y="214" text-anchor="end" font-size="10.5" fill="var(--dim)">Chess puzzles</text>
+<line x1="116.0" x2="192.8" y1="210" y2="210" stroke="var(--faint)" stroke-width="6"><title>Chess puzzles: 9.5× a year</title></line>
+<text x="196.8" y="214" font-size="10.5" fill="var(--ink)">9×</text>
+<text x="110" y="236" text-anchor="end" font-size="10.5" fill="var(--ink)">SWE-bench Verified</text>
+<line x1="116.0" x2="160.0" y1="232" y2="232" stroke="var(--c1)" stroke-width="6"><title>SWE-bench Verified: 3.6× a year</title></line>
+<text x="164.0" y="236" font-size="10.5" fill="var(--ink)">4×</text>
+<text x="274" y="76" font-size="13" font-weight="600" fill="var(--ink)">2. Time per task: 3.7× faster/yr</text>
+<text x="274" y="94" font-size="10.5" fill="var(--dim)">Minutes per task, log scale (AA-Robotics)</text>
+<line x1="304" x2="474" y1="260.0" y2="260.0" stroke="var(--line)"/>
+<text x="300" y="264.0" text-anchor="end" font-size="10.5" fill="var(--dim)">10</text>
+<line x1="304" x2="474" y1="205.8" y2="205.8" stroke="var(--line)"/>
+<text x="300" y="209.8" text-anchor="end" font-size="10.5" fill="var(--dim)">20</text>
+<line x1="304" x2="474" y1="151.7" y2="151.7" stroke="var(--line)"/>
+<text x="300" y="155.7" text-anchor="end" font-size="10.5" fill="var(--dim)">40</text>
+<text x="314.2" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Sep</text>
+<text x="357.8" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Oct</text>
+<text x="402.8" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Nov</text>
+<text x="446.4" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Dec</text>
+<line x1="317.1" x2="460.9" y1="170.6" y2="198.5" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="317.1" cy="170.3" r="4" fill="var(--ink)"><title>GPT-6 Astra (2026-09-03): 31.5 min</title></circle>
+<circle cx="426.1" cy="192.9" r="4" fill="var(--ink)"><title>GPT-6.2 Astra (2026-11-17): 23.6 min</title></circle>
+<circle cx="460.9" cy="197.7" r="4" fill="var(--ink)"><title>GPT-6.3 Astra (2026-12-11): 22.2 min</title></circle>
+<circle cx="314.2" cy="169.9" r="3" fill="var(--c1)"><title>Claude Fable 5.1 (2026-09-01): 31.7 min</title></circle>
+<circle cx="344.7" cy="173.9" r="3" fill="var(--c1)"><title>Claude Opus 5.5 (2026-09-22): 30.1 min</title></circle>
+<circle cx="354.9" cy="176.0" r="3" fill="var(--faint)"><title>GPT-6.1 Sol (2026-09-29): 29.3 min</title></circle>
+<circle cx="356.3" cy="136.6" r="3" fill="var(--faint)"><title>Gemini 4 Argon (2026-09-30): 48.5 min</title></circle>
+<circle cx="397.0" cy="124.4" r="3" fill="var(--faint)"><title>Gemini 4 Carbon (2026-10-28): 56.7 min</title></circle>
+<circle cx="414.4" cy="150.5" r="3" fill="var(--c1)"><title>Claude Fable 5.2 (2026-11-09): 40.6 min</title></circle>
+<circle cx="418.8" cy="130.9" r="3" fill="var(--faint)"><title>Gemini 4 Hydrogen (2026-11-12): 52.2 min</title></circle>
+<circle cx="426.1" cy="219.0" r="3" fill="var(--faint)"><title>GPT-6.2 Sol (2026-11-17): 16.9 min</title></circle>
+<text x="524" y="76" font-size="13" font-weight="600" fill="var(--ink)">3. Success: 69% → 96% in 3 mo</text>
+<text x="524" y="94" font-size="10.5" fill="var(--dim)">Intelligence no longer the bottleneck</text>
+<line x1="554" x2="724" y1="260.0" y2="260.0" stroke="var(--line)"/>
+<text x="550" y="264.0" text-anchor="end" font-size="10.5" fill="var(--dim)">40%</text>
+<line x1="554" x2="724" y1="213.3" y2="213.3" stroke="var(--line)"/>
+<text x="550" y="217.3" text-anchor="end" font-size="10.5" fill="var(--dim)">60%</text>
+<line x1="554" x2="724" y1="166.7" y2="166.7" stroke="var(--line)"/>
+<text x="550" y="170.7" text-anchor="end" font-size="10.5" fill="var(--dim)">80%</text>
+<text x="550" y="124.0" text-anchor="end" font-size="10.5" fill="var(--dim)">100%</text>
+<line x1="554" x2="724" y1="120.0" y2="120.0" stroke="var(--faint)" stroke-dasharray="3 3"/>
+<text x="564.2" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Sep</text>
+<text x="607.8" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Oct</text>
+<text x="652.8" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Nov</text>
+<text x="696.4" y="276" text-anchor="middle" font-size="10.5" fill="var(--dim)">Dec</text>
+<path d="M567.1 191.4L676.1 169.0L710.9 129.3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+<circle cx="567.1" cy="191.4" r="4" fill="var(--ink)"><title>GPT-6 Astra (2026-09-03): 69.4%</title></circle>
+<circle cx="676.1" cy="169.0" r="4" fill="var(--ink)"><title>GPT-6.2 Astra (2026-11-17): 79%</title></circle>
+<circle cx="710.9" cy="129.3" r="4" fill="var(--ink)"><title>GPT-6.3 Astra (2026-12-11): 96%</title></circle>
+<circle cx="564.2" cy="245.3" r="3" fill="var(--c1)"><title>Claude Fable 5.1 (2026-09-01): 46.3%</title></circle>
+<circle cx="594.7" cy="239.5" r="3" fill="var(--c1)"><title>Claude Opus 5.5 (2026-09-22): 48.8%</title></circle>
+<circle cx="604.9" cy="202.6" r="3" fill="var(--faint)"><title>GPT-6.1 Sol (2026-09-29): 64.6%</title></circle>
+<circle cx="606.3" cy="224.3" r="3" fill="var(--faint)"><title>Gemini 4 Argon (2026-09-30): 55.3%</title></circle>
+<circle cx="647.0" cy="253.0" r="3" fill="var(--faint)"><title>Gemini 4 Carbon (2026-10-28): 43%</title></circle>
+<circle cx="664.4" cy="179.3" r="3" fill="var(--c1)"><title>Claude Fable 5.2 (2026-11-09): 74.6%</title></circle>
+<circle cx="668.8" cy="217.1" r="3" fill="var(--faint)"><title>Gemini 4 Hydrogen (2026-11-12): 58.4%</title></circle>
+<circle cx="676.1" cy="171.1" r="3" fill="var(--faint)"><title>GPT-6.2 Sol (2026-11-17): 78.1%</title></circle>
+</svg></div>
+</figure>
+<figure class="chart wide">
+<div class="chartwrap"><svg viewBox="0 0 760 340" role="img" aria-label="A robot arm does an hour of a person’s work for less than their wage around early to mid 2028" font-size="12">
+<text x="24" y="30" font-size="16" font-weight="600" fill="var(--ink)">4. A robot does an hour of a person's work for less than their wage around mid-2028</text>
+<text x="24" y="52" font-size="12" fill="var(--dim)">Cost of a robot arm doing one hour of a person's work. Inference 4× cheaper a year.</text>
+<line x1="80" x2="590" y1="300.0" y2="300.0" stroke="var(--line)"/>
+<text x="72" y="304.0" text-anchor="end" fill="var(--dim)">$0.1</text>
+<line x1="80" x2="590" y1="259.2" y2="259.2" stroke="var(--line)"/>
+<text x="72" y="263.2" text-anchor="end" fill="var(--dim)">$1</text>
+<line x1="80" x2="590" y1="218.4" y2="218.4" stroke="var(--line)"/>
+<text x="72" y="222.4" text-anchor="end" fill="var(--dim)">$10</text>
+<line x1="80" x2="590" y1="177.6" y2="177.6" stroke="var(--line)"/>
+<text x="72" y="181.6" text-anchor="end" fill="var(--dim)">$100</text>
+<line x1="80" x2="590" y1="136.8" y2="136.8" stroke="var(--line)"/>
+<text x="72" y="140.8" text-anchor="end" fill="var(--dim)">$1k</text>
+<line x1="80" x2="590" y1="96.0" y2="96.0" stroke="var(--line)"/>
+<text x="72" y="100.0" text-anchor="end" fill="var(--dim)">$10k</text>
+<line x1="80" x2="590" y1="194.8" y2="194.8" stroke="var(--faint)" stroke-dasharray="3 4"/>
+<text x="598" y="198.8" font-size="11.5" fill="var(--dim)">Person: $38/h</text>
+<line x1="80" x2="590" y1="300" y2="300" stroke="var(--dim)"/>
+<text x="80.0" y="320" text-anchor="middle" fill="var(--dim)">Dec 2026</text>
+<text x="250.0" y="320" text-anchor="middle" fill="var(--dim)">Dec 2027</text>
+<text x="420.0" y="320" text-anchor="middle" fill="var(--dim)">Dec 2028</text>
+<text x="590.0" y="320" text-anchor="middle" fill="var(--dim)">Dec 2029</text>
+<path d="M80.0 123.8L88.5 126.1L97.0 128.5L105.5 130.9L114.0 133.3L122.5 135.7L131.0 138.1L139.5 140.5L148.0 142.9L156.5 145.2L165.0 147.6L173.5 150.0L182.0 152.4L190.5 154.8L199.0 157.2L207.5 159.5L216.0 161.9L224.5 164.3L233.0 166.7L241.5 169.0L250.0 171.4L258.5 173.8L267.0 176.1L275.5 178.5L284.0 180.9L292.5 183.2L301.0 185.6L309.5 187.9L318.0 190.3L326.5 192.6L335.0 195.0L343.5 197.3L352.0 199.7L360.5 202.0L369.0 204.3L377.5 206.7L386.0 209.0L394.5 211.3L403.0 213.6L411.5 215.9L420.0 218.2L428.5 220.5L437.0 222.8L445.5 225.1L454.0 227.4L462.5 229.6L471.0 231.9L479.5 234.1L488.0 236.4L496.5 238.6L505.0 240.8L513.5 243.0L522.0 245.2L530.5 247.4L539.0 249.6L547.5 251.7L556.0 253.9L564.5 256.0L573.0 258.1L581.5 260.2L590.0 262.3" fill="none" stroke="var(--c1)" stroke-width="2"><title>Inference 4× cheaper a year: $2.1k per person-hour now, $142 in a year, $10 in two</title></path>
+<circle cx="334.4" cy="194.8" r="5" fill="none" stroke="var(--c1)" stroke-width="1.5"/>
+<text x="342.4" y="184.8" font-size="11.5" fill="var(--c1)">below the wage Jun 2028</text>
+<text x="598" y="266.3" font-size="11.5" fill="var(--c1)">4×/yr: $0.84/h</text>
+<text x="88.0" y="113.8" font-size="11.5" fill="var(--ink)">Today: $2.1k per person-hour</text>
+</svg></div>
+</figure>
+<p class="sources">Sources: <a href="https://epoch.ai/publications/the-plunging-price-of-thought">Epoch AI</a> (inference price declines; per-year rates converted from its quarterly figures) · <a href="https://artificialanalysis.ai/articles/aa-robotics">AA-Robotics</a> (robot time, success, cost) · <a href="https://x.com/ArtificialAnlys/status/2131542968603668871">GPT-6.3 Astra score (Artificial Analysis on X)</a></p>
+
+<figure class="chart wide">
+<div class="chartwrap"><svg viewBox="0 0 760 330" role="img" aria-label="Share of robot task time by activity per model: planning dominates, arm motion is 6 to 23 percent" font-size="12">
+<text x="24" y="30" font-size="16" font-weight="600" fill="var(--ink)">5. Where robots spend their time</text>
+<text x="24" y="50" font-size="12" fill="var(--dim)">Share of attempt time by activity, AA-Robotics, October 2026. The arm moves for only 6–23% of it.</text>
+<text x="150" y="91" text-anchor="end" fill="var(--ink)">GPT-6 Astra</text>
+<rect x="160.0" y="74" width="114.0" height="26" fill="var(--c1)"/>
+<text x="217.0" y="91" text-anchor="middle" font-size="11.5" fill="#fff">20%</text>
+<rect x="274.0" y="74" width="336.3" height="26" fill="var(--accent)"/>
+<text x="442.1" y="91" text-anchor="middle" font-size="11.5" fill="#fff">59%</text>
+<rect x="610.3" y="74" width="34.2" height="26" fill="#b9b6aa"/>
+<rect x="644.5" y="74" width="74.1" height="26" fill="#3f9b54"/>
+<text x="681.5" y="91" text-anchor="middle" font-size="11.5" fill="#fff">13%</text>
+<rect x="718.6" y="74" width="11.4" height="26" fill="var(--line)"/>
+<text x="150" y="131" text-anchor="end" fill="var(--ink)">GPT-6.1 Sol</text>
+<rect x="160.0" y="114" width="96.9" height="26" fill="var(--c1)"/>
+<text x="208.4" y="131" text-anchor="middle" font-size="11.5" fill="#fff">17%</text>
+<rect x="256.9" y="114" width="347.7" height="26" fill="var(--accent)"/>
+<text x="430.8" y="131" text-anchor="middle" font-size="11.5" fill="#fff">61%</text>
+<rect x="604.6" y="114" width="34.2" height="26" fill="#b9b6aa"/>
+<rect x="638.8" y="114" width="74.1" height="26" fill="#3f9b54"/>
+<text x="675.8" y="131" text-anchor="middle" font-size="11.5" fill="#fff">13%</text>
+<rect x="712.9" y="114" width="17.1" height="26" fill="var(--line)"/>
+<text x="150" y="171" text-anchor="end" fill="var(--ink)">Claude Fable 5.1</text>
+<rect x="160.0" y="154" width="188.1" height="26" fill="var(--c1)"/>
+<text x="254.1" y="171" text-anchor="middle" font-size="11.5" fill="#fff">33%</text>
+<rect x="348.1" y="154" width="210.9" height="26" fill="var(--accent)"/>
+<text x="453.6" y="171" text-anchor="middle" font-size="11.5" fill="#fff">37%</text>
+<rect x="559.0" y="154" width="51.3" height="26" fill="#b9b6aa"/>
+<text x="584.6" y="171" text-anchor="middle" font-size="11.5" fill="#141413">9%</text>
+<rect x="610.3" y="154" width="102.6" height="26" fill="#3f9b54"/>
+<text x="661.6" y="171" text-anchor="middle" font-size="11.5" fill="#fff">18%</text>
+<rect x="712.9" y="154" width="17.1" height="26" fill="var(--line)"/>
+<text x="150" y="211" text-anchor="end" fill="var(--ink)">Claude Opus 5.5</text>
+<rect x="160.0" y="194" width="119.7" height="26" fill="var(--c1)"/>
+<text x="219.8" y="211" text-anchor="middle" font-size="11.5" fill="#fff">21%</text>
+<rect x="279.7" y="194" width="256.5" height="26" fill="var(--accent)"/>
+<text x="407.9" y="211" text-anchor="middle" font-size="11.5" fill="#fff">45%</text>
+<rect x="536.2" y="194" width="51.3" height="26" fill="#b9b6aa"/>
+<text x="561.9" y="211" text-anchor="middle" font-size="11.5" fill="#141413">9%</text>
+<rect x="587.5" y="194" width="131.1" height="26" fill="#3f9b54"/>
+<text x="653.0" y="211" text-anchor="middle" font-size="11.5" fill="#fff">23%</text>
+<rect x="718.6" y="194" width="11.4" height="26" fill="var(--line)"/>
+<text x="150" y="251" text-anchor="end" fill="var(--ink)">Gemini 4 Argon</text>
+<rect x="160.0" y="234" width="239.4" height="26" fill="var(--c1)"/>
+<text x="279.7" y="251" text-anchor="middle" font-size="11.5" fill="#fff">42%</text>
+<rect x="399.4" y="234" width="256.5" height="26" fill="var(--accent)"/>
+<text x="527.6" y="251" text-anchor="middle" font-size="11.5" fill="#fff">45%</text>
+<rect x="655.9" y="234" width="34.2" height="26" fill="#b9b6aa"/>
+<rect x="690.1" y="234" width="34.2" height="26" fill="#3f9b54"/>
+<rect x="724.3" y="234" width="5.7" height="26" fill="var(--line)"/>
+<rect x="160" y="288" width="12" height="12" rx="2" fill="var(--c1)"/><text x="177" y="298.5" font-size="11.5" fill="var(--dim)">Scene understanding</text>
+<rect x="324.4" y="288" width="12" height="12" rx="2" fill="var(--accent)"/><text x="341.4" y="298.5" font-size="11.5" fill="var(--dim)">Planning</text>
+<rect x="416.2" y="288" width="12" height="12" rx="2" fill="#b9b6aa"/><text x="433.2" y="298.5" font-size="11.5" fill="var(--dim)">Camera review</text>
+<rect x="541.0" y="288" width="12" height="12" rx="2" fill="#3f9b54"/><text x="558.0" y="298.5" font-size="11.5" fill="var(--dim)">Arm moving</text>
+<rect x="646.0" y="288" width="12" height="12" rx="2" fill="var(--line)"/><text x="663.0" y="298.5" font-size="11.5" fill="var(--dim)">Other</text>
+</svg></div>
+</figure>
+<p class="sources">Source: <a href="https://artificialanalysis.ai/articles/aa-robotics">Artificial Analysis, AA-Robotics</a> ("Share of Attempt Time by Activity"). Other = waiting on code, notes and the final report (the remainder, 1–3%). Gemini's activity times are estimated by AA.</p>
+<h2 id="part-2">Part 2 — Product proposal</h2>
+<p>Part 1 shows frontier language models overtaking dedicated robot models, with robot labor reaching the cost of human labor in about 18 months. The product built on that is <strong>Claude Fleet</strong>: manufacturers buy off-the-shelf robots, run Claude on them, and instruct them in plain English.</p>
+
+<h3>Who it's for and the problem</h3>
+<p>Manufacturing is a ~$3 trillion-a-year sector in the US (<a href="https://www.nist.gov/el/applied-economics-office/us-production">NIST</a>), highly fragmented, with a huge variety of use cases. The first customers are <strong>small and mid-size manufacturers running high-mix, low-volume work, where tasks change often.</strong></p>
+<p>Today each deployment needs a systems integrator, custom code and weeks of work, and every change goes back to them. That makes robotics unscalable to distribute: it requires custom integration for each customer. It is possible now because models just became capable enough to direct robots (Part 1), and the cost of doing so falls about 4× a year.</p>
+<p>The alternatives each fall short:</p>
+<ul>
+<li><strong>Teach pendants and robot programmers:</strong> robot programmers are expensive to hire, and their programs take a long time to write, break easily and rarely use vision.</li>
+<li><strong>Systems integrators:</strong> they move slowly, charge thousands just to come out to the facility, and leave operations beholden to them.</li>
+<li><strong>Robot-model (VLA) startups:</strong> they need human oversight and hundreds of hours of data collection, and they produce a robot-specific policy that stops working as the hardware wears or changes and as tasks, lighting and SKUs vary. VLAs also cannot think or reason through a problem, and they keep track of little context or history.</li>
+</ul>
+<p>With Claude Fleet, a manufacturer buys off-the-shelf hardware, runs Claude on it, and instructs the robots in plain English to do whatever they need. That keeps control of the solution inside their own operations, which matters for uptime: when something changes, they fix it themselves the same day.</p>
+
+<h3>Why Anthropic</h3>
+<ul>
+<li><strong>B2B is Anthropic's strength.</strong> Anthropic has a strong enterprise and developer business, and manufacturing automation is sold, deployed and supported the same way.</li>
+<li><strong>Instructing robots is agentic tool use, Claude's strongest area.</strong> Directing a robot cell is the Claude Code loop on hardware: read state, call tools, recover from errors.</li>
+<li><strong>Safety and trust are the product.</strong> Putting AI into physical machines needs bounded, auditable control: limits enforced in the controller, every move checked before it runs, and every run recorded. That is what Anthropic is trusted for.</li>
+</ul>
+
+<h3>A compelling v1</h3>
+<p>v1 is like Claude Code, with robot-specific features. It runs on off-the-shelf robots (Franka, xArm, UR, SO-101 and I2RT):</p>
+<ul>
+<li><strong>Safety:</strong> controller-level safety fencing. The fence and force limits are enforced below the model, so Claude cannot cross them.</li>
+<li><strong>Live view:</strong> watch every robot as it works.</li>
+<li><strong>Chat interface:</strong> instruct robots in plain English, steer mid-task, and follow up in the same conversation.</li>
+</ul>
+<figure class="video">
+<video controls playsinline preload="metadata" poster="media/how-it-works.jpg" aria-label="How Claude Fleet works: an instruction, tool calls, and a blocked unsafe move">
+<source src="media/how-it-works.mp4" type="video/mp4">
+</video>
+<figcaption>54 s, recorded from real runs. An operator types an instruction; Claude builds a tower and knocks it over; asked to swing the arm all the way around, its moves are rejected by the safety fence check.</figcaption>
+</figure>
+
+<h2 id="part-3">Part 3 — Working prototype</h2>
+<ul>
+<li><strong>Prototype:</strong> <a href="https://aligned-by-default.github.io/claude-fleet/live/">aligned-by-default.github.io/claude-fleet/live/</a>. Five simulated robot cells. <span id="access-note">Watch-only for visitors; reviewers received an invite link that lets them give the robots instructions.</span></li>
+<li><strong>Replays and benchmark:</strong> <a href="https://aligned-by-default.github.io/claude-fleet/replay/">aligned-by-default.github.io/claude-fleet/replay/</a>. 77 scored runs across Opus, Sonnet and Haiku 5.5.</li>
+<li><strong>Code:</strong> <a href="https://github.com/aligned-by-default/claude-fleet">github.com/aligned-by-default/claude-fleet</a></li>
+</ul>
+<p><strong>How to use it:</strong> pick a robot and type an instruction, or press "Claude's view" to see the pose text Claude reads. To run it locally: clone the repo, run <code>uv sync</code>, then <code>ANTHROPIC_API_KEY=sk-ant-... ./run.sh</code> and open <code>http://127.0.0.1:8765</code>.</p>
+<p><strong>Limit:</strong> everything is simulated with perfect poses; no real robot has been driven yet.</p>
+</article>
+</main>
+</body>
+</html>

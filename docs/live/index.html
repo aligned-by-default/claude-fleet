@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claude Fleet</title>
+<style>
+:root{color-scheme:light dark;
+--bg:#faf9f5;--side:#f5f4ed;--card:#fff;--raise:#fff;--ink:#141413;--dim:#6b6a64;--faint:#9a988f;--line:rgba(20,20,19,.1);--hover:rgba(20,20,19,.05);--active:rgba(20,20,19,.08);--code:#f5f3ec;
+--accent:#c6613f;--accent-2:#f5e3da;--ok:#2f7d4f;--bad:#b8362b;--r:8px;--r-lg:16px;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
+--serif:"Tiempos Headline",ui-serif,Georgia,"Times New Roman",serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#262624;--side:#1f1e1d;--card:#30302e;--raise:#30302e;--ink:#f5f4ef;--dim:rgba(245,244,239,.62);--faint:rgba(245,244,239,.4);--line:rgba(255,255,255,.08);--hover:rgba(255,255,255,.05);--active:rgba(255,255,255,.08);--code:#2b2a28;--accent-2:#45291f;--ok:#5fbf86;--bad:#ec6a5e}}
+:root[data-theme=dark]{--bg:#262624;--side:#1f1e1d;--card:#30302e;--raise:#30302e;--ink:#f5f4ef;--dim:rgba(245,244,239,.62);--faint:rgba(245,244,239,.4);--line:rgba(255,255,255,.08);--hover:rgba(255,255,255,.05);--active:rgba(255,255,255,.08);--code:#2b2a28;--accent-2:#45291f;--ok:#5fbf86;--bad:#ec6a5e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.spark{display:inline-block;width:20px;height:20px;flex:none;background:var(--accent);-webkit-mask:var(--spark) center/contain no-repeat;mask:var(--spark) center/contain no-repeat}
+:root{--spark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l1.7 6.4 5.7-3.4-3.4 5.7 6.5 1.8-6.5 1.7 3.4 5.8-5.7-3.4L12 22.5l-1.7-6.4-5.8 3.4 3.4-5.8L1.5 12l6.4-1.7-3.4-5.8 5.8 3.4z'/%3E%3C/svg%3E")}
+.ib{width:32px;height:32px;border-radius:var(--r);display:inline-grid;place-items:center;color:var(--dim);flex:none}
+.ib:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.ib[aria-pressed=true]{background:var(--active);color:var(--ink)}
+.ib:disabled{opacity:.35;cursor:default}
+
+#app{height:100%;display:grid;grid-template-columns:248px minmax(0,1fr) minmax(360px,420px)}
+/* sidebar */
+#side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.s-top{display:flex;align-items:center;gap:8px;padding:16px 16px 8px;font-weight:600;font-size:16px;letter-spacing:-.01em;color:inherit;text-decoration:none}
+.s-h{font-size:12px;color:var(--faint);padding:16px 16px 4px;font-weight:500}
+#list{overflow-y:auto;padding:0 8px 8px;display:grid;gap:2px;align-content:start;flex:1}
+.rb{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:8px;border-radius:var(--r);width:100%}
+.rb:hover{background:var(--hover)}
+.rb[aria-current=true]{background:var(--active)}
+.av{width:32px;height:32px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--dim)}
+.rb .nm{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb .sub{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
+.st.running{background:var(--ok);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 3px rgba(95,191,134,.25)}}
+.s-foot{border-top:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--dim);position:relative}
+.bud{flex:1;display:grid;gap:6px}
+.bud .row{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.bud .row>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bud strong{color:var(--ink);font-weight:500}
+.meter{height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.meter b{display:block;height:100%;background:var(--accent);width:0}
+.conn{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.conn.on{background:var(--ok)}
+.menu{position:absolute;left:12px;right:12px;bottom:calc(100% + 6px);background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 30px rgba(0,0,0,.25);padding:4px;display:grid;z-index:20}
+.menu a{display:block;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13px}
+.menu a:hover{background:var(--hover)}
+
+/* stage */
+#stage{position:relative;background:#0e0e0d;min-height:0;overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;right:12px;top:12px;display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(20,20,19,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hud .ib{color:rgba(245,244,239,.7)}
+.hud .ib:hover{background:rgba(255,255,255,.1);color:#fff}
+.hud .ib[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff}
+.hud2{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.stat{font:11.5px/1.3 var(--mono);color:rgba(245,244,239,.8);background:rgba(20,20,19,.55);padding:4px 8px;border-radius:6px}
+
+/* chat */
+#chat{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--bg)}
+.c-top{display:flex;align-items:center;gap:4px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);min-height:56px}
+.c-top>div:first-child{min-width:0;flex:1}
+.c-top h2{margin:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-top small{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv{font-size:12px;color:var(--faint);padding:0 4px}
+.conv b{color:var(--dim);font-weight:500}
+#log{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:8px}
+.empty{color:var(--dim);font-size:14px;display:grid;gap:8px;padding:0 8px;text-align:center}
+.empty h3{font:400 26px/1.25 var(--serif);color:var(--ink);margin:0;letter-spacing:-.01em}
+#chat.is-empty #log{flex:0 0 auto;margin-top:auto;padding-bottom:16px;overflow:visible}
+#chat.is-empty .c-in{margin-bottom:auto;padding-bottom:24px}
+#chat.is-empty .tasks{justify-content:center}
+.c-in{padding:8px 16px 16px;display:grid;gap:8px}
+.tasks{display:flex;gap:6px;flex-wrap:wrap}
+.task{font-size:12.5px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);color:var(--dim);background:transparent}
+.task:hover:not(:disabled){color:var(--ink);background:var(--hover)}
+.task:disabled{opacity:.45;cursor:default}
+.box{border:1px solid var(--line);background:var(--card);border-radius:var(--r-lg);padding:10px 10px 8px 14px;display:grid;gap:6px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.box:focus-within{border-color:var(--faint)}
+.box textarea{border:0;outline:none;resize:none;background:transparent;min-height:24px;max-height:160px;padding:2px 0;font-size:14.5px}
+.box textarea::placeholder{color:var(--faint)}
+.brow{display:flex;align-items:center;gap:8px}
+.brow .sp{flex:1}
+.mwrap{position:relative;margin-left:-6px}
+.mpick{display:inline-flex;align-items:center;gap:4px;font:500 13px var(--sans);color:var(--dim);padding:5px 8px;border-radius:var(--r)}
+.mpick:hover:not(:disabled),.mpick[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.mpick:disabled{cursor:default;opacity:.75}
+.mpick:disabled svg{display:none}
+.mmenu{position:absolute;left:0;bottom:calc(100% + 8px);width:300px;max-width:calc(100vw - 32px);background:var(--raise);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:6px;z-index:30}
+.mopt{display:grid;grid-template-columns:1fr 20px;align-items:center;gap:2px 10px;width:100%;text-align:left;padding:9px 12px;border-radius:10px}
+.mopt:hover,.mopt:focus-visible{background:var(--hover);outline:none}
+.mopt b{font-weight:500;font-size:14px;color:var(--ink)}
+.mopt small{grid-column:1;font-size:12.5px;color:var(--dim)}
+.mopt .ck{grid-row:1/span 2;grid-column:2;color:#5b8def;visibility:hidden}
+.mopt[aria-selected=true] .ck{visibility:visible}
+.mnote{border-top:1px solid var(--line);margin:6px 6px 0;padding:8px 6px 4px;font-size:12px;color:var(--faint)}
+.send{width:32px;height:32px;border-radius:var(--r);background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.send.stop{background:var(--ink);color:var(--bg)}
+.send:disabled{opacity:.4;cursor:default}
+.offline{margin:12px 16px 0;padding:10px 12px;border-radius:var(--r);background:var(--accent-2);font-size:13px}
+.offline a{color:var(--accent);font-weight:600}
+.toast{margin:0 16px;padding:8px 12px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-size:13px}
+.viewonly{font-size:12.5px;color:var(--dim);background:var(--hover);border-radius:var(--r);padding:8px 12px;text-align:center}
+
+@media (max-width:1100px){#app{grid-template-columns:216px minmax(0,1fr) 340px}}
+.mbar,.scrim{display:none}
+@media (max-width:820px){
+  html,body{height:100%;overflow-x:hidden}
+  body{overflow:hidden}
+  #log{overflow-x:hidden}               /* not .c-in or #chat: that would clip the model menu */
+  .box textarea{font-size:16px}  /* iOS zooms into any input under 16px and never zooms back out */
+  #app{display:flex;flex-direction:column;height:100dvh;min-height:0}
+  .mbar{display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left,0px));background:var(--side);border-bottom:1px solid var(--line);flex:none}
+  .mbar .burger{width:36px;height:36px;border-radius:var(--r);display:grid;place-items:center;border:1px solid var(--line);background:var(--card)}
+  .mbar .t{display:grid;min-width:0;line-height:1.25}
+  .mbar .t b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .t small{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #side{position:fixed;inset:0 auto 0 0;width:min(300px,84vw);z-index:60;transform:translateX(-105%);transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.25);padding-top:env(safe-area-inset-top,0px)}
+  #app.menu-open #side{transform:none}
+  #app.menu-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:55}
+  #stage{height:38dvh;flex:none}
+  .hud{top:8px;right:8px}
+  .hud2{display:none}
+  #chat{border-left:0;flex:1;min-height:0;height:auto}
+  .c-top{padding:6px 8px;min-height:0;justify-content:flex-end}
+  .c-top>div:first-child{display:none}
+  #log{padding:12px 12px 6px}
+  .c-in{padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:6px}
+  .tasks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tasks::-webkit-scrollbar{display:none}
+  .task{white-space:nowrap;flex:none}
+  #chat.is-empty .tasks{justify-content:flex-start}
+  #conv{display:none}
+  .empty h3{font-size:20px}
+  .empty div{display:none}                       /* phones: just the question, no paragraph */
+  #chat.is-empty #log{padding-bottom:8px}
+  #app{position:fixed;left:0;right:0;top:var(--vv-top,0px);height:var(--vv-h,100dvh)}
+  #app.typing .mbar,#app.typing .c-top,#app.typing .tasks{display:none}
+  #app.typing #stage{height:auto;flex:0 0 34%}
+  /* keyboard open: drop the welcome text so the composer (send button, model) stays fully visible */
+  #app.typing .empty{display:none}
+  #app.typing #chat.is-empty #log{flex:1 1 auto;margin-top:0;padding:0}
+  #app.typing #chat.is-empty .c-in{margin-bottom:0}
+  #app.typing .hud{display:none}
+  #app.typing .c-in{padding-bottom:6px}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js":"sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js":"sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js":"sha384-ZGqh+dJjt6z9NHsWYYt+TPDFj8y+2If7naI6a6AkkyNZyH51CVS3HTWFh0njp4k6","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js":"sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js":"sha384-df8Ij6+muzecLENB3U9Z40GSfTjNV/TbniF7LQdZiYn4nHS5Javsoo5xFTWG0EJE"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div class="mbar">
+    <button class="burger" id="burger" aria-label="Robots" aria-controls="side" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5h12M3 9h12M3 13h12"/></svg></button>
+    <span class="spark" style="width:18px;height:18px"></span>
+    <span class="t"><b id="m-title">Claude Fleet</b><small id="m-sub">Pick a robot</small></span>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <aside id="side">
+    <a class="s-top" href="../"><span class="spark"></span>Claude Fleet</a>
+    <div class="s-h">Robots</div>
+    <nav id="list"></nav>
+    <div class="s-foot">
+      <div class="bud" title="Claude API time used">
+        <div class="row"><span id="spendlabel">API spend</span><span><strong id="spent">$0.00</strong> of <span id="cap">$14</span></span></div>
+        <div class="meter"><b id="meterb"></b></div>
+      </div>
+      <span class="conn" id="conn" title="connecting…"></span>
+      <button class="ib" id="more" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg></button>
+      <div class="menu" id="menu" hidden>
+        <a id="writeup-link" href="../" hidden>Write-up (Parts 1–3)</a>
+        <a id="forget" href="#" hidden title="Remove the access key saved in this browser">Forget this device</a>
+      </div>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <div class="hud">
+      <button class="ib" id="t-grip" aria-pressed="true" title="Gripper camera" aria-label="Gripper camera"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button class="ib" id="t-bird" aria-pressed="true" title="Top view with the safety fence" aria-label="Top view"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2.2"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg></button>
+      <button class="ib" id="t-view" title="Reset the camera" aria-label="Reset the camera"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+      <button class="ib" id="t-info" aria-pressed="false" title="Stream details" aria-label="Stream details"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg></button>
+    </div>
+    <div class="gripframe" id="gripframe" hidden><span>gripper cam</span></div>
+    <div class="gripframe" id="birdframe" hidden><span>top view · safety fence</span></div>
+    <div class="hud2" id="hud2" hidden>
+      <span class="stat" id="s-stream">poses — Hz</span>
+      <span class="stat" id="s-sim"></span>
+    </div>
+  </main>
+
+  <section id="chat">
+    <div class="c-top">
+      <div><h2 id="c-title">—</h2><small id="c-sub">idle</small></div>
+      <button class="ib" id="b-obs" aria-pressed="false" title="Claude's view: show the pose text Claude reads each turn" aria-label="Claude's view"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>
+      <button class="ib" id="b-shuffle" title="Shuffle: random layout and a new conversation" aria-label="Shuffle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20l16-16M20 16v4h-4M14.5 14.5L20 20M4 4l5 5"/></svg></button>
+      <button class="ib" id="b-reset" title="Reset: default layout and a new conversation" aria-label="Reset"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+    </div>
+    <div id="offline" class="offline" hidden>The live robots are offline right now. <a href="../replay/">Watch recorded runs</a> instead.</div>
+    <div id="log"></div>
+    <div id="toast" class="toast" hidden></div>
+    <div class="c-in">
+      <div class="conv" id="conv"></div>
+      <div class="tasks" id="tasks"></div>
+      <form class="box" id="form">
+        <textarea id="inp" rows="1" placeholder="Tell the robot what to do…"></textarea>
+        <div class="brow">
+          <div class="mwrap">
+            <button type="button" class="mpick" id="model-btn" aria-haspopup="listbox" aria-expanded="false" disabled><span id="model-name">Opus 5.5</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5l3 3 3-3"/></svg></button>
+            <div class="mmenu" id="model-menu" role="listbox" aria-label="Claude model" hidden></div>
+          </div>
+          <span class="sp"></span>
+          <button class="send" id="send" type="submit" aria-label="Send"></button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>window.FLEET_BACKEND = 'wss://35-199-48-165.sslip.io/ws'; /* set by tools/build_pages.py for the GitHub Pages build */</script>
+<script type="module">
+import { Viewer } from './viewer.js?v=20261215064120';
+import { ChatLog, CHAT_CSS, esc } from './chatlog.js?v=20261215064120';
+const $ = s => document.querySelector(s);
+document.head.insertAdjacentHTML('beforeend', `<style>${CHAT_CSS}</style>`);
+
+let pref = {}; try { pref = JSON.parse(localStorage.getItem('fleet-pref') || '{}'); } catch {}
+const savePref = () => { try { localStorage.setItem('fleet-pref', JSON.stringify(pref)); } catch {} };
+const coarse = matchMedia('(pointer:coarse)').matches;
+// ?ui-only: skip the 3D scene (WebGL) so the interface can be screenshot quickly on machines without a GPU
+const UI_ONLY = new URLSearchParams(location.search).has('ui-only');
+const viewer = UI_ONLY
+  ? { showGrip: false, showBird: false, rig: null, gripBox: null, birdBox: null,
+      load(model) { this.rig = { bodies: model.bodies || [], model }; }, pushLive() {}, frameCamera() {} }
+  : new Viewer($('#stage'), { hdrUrl: '../replay/env_rgbe.png' });
+const chat = new ChatLog($('#log'), { viewer });
+const state = { units: [], current: null, models: {}, auth: { public: false, control: true }, everConnected: false };
+const BACKEND = window.FLEET_BACKEND;
+/* access key: URL (#k=, ?k=, ?key=) wins over one saved on this device (localStorage) */
+const KEY_STORE = 'claude-fleet-key';
+const keyStore = {
+  get() { try { return localStorage.getItem(KEY_STORE); } catch { return null; } },
+  set(v) { try { localStorage.setItem(KEY_STORE, v); } catch {} },
+  clear() { try { localStorage.removeItem(KEY_STORE); } catch {} },
+};
+const URL_CODE = (new URLSearchParams(location.hash.slice(1))).get('k') || (new URLSearchParams(location.search)).get('k') || (new URLSearchParams(location.search)).get('key');
+const CODE = URL_CODE || keyStore.get();
+let keyFromUrl = !!URL_CODE;
+function stripKeyFromUrl() {   // keep the key out of the address bar so it isn't shared by copy/paste
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete('k'); u.searchParams.delete('key');
+    const h = new URLSearchParams(location.hash.slice(1)); h.delete('k');
+    const hs = h.toString(); u.hash = hs ? '#' + hs : '';
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  } catch {}
+}
+function showForget() {
+  $('#forget').hidden = !(CODE && !keyFromUrl && keyStore.get() === CODE);
+  $('#more').hidden = [...document.querySelectorAll('#menu a')].every(a => a.hidden);  // no menu items: no button
+}
+$('#forget').onclick = e => { e.preventDefault(); keyStore.clear(); location.reload(); };
+showForget();
+async function fetchModel(id) {
+  if (!BACKEND) return (await fetch('model/' + id + '.json')).json();
+  const m = await (await fetch('../replay/models/' + id + '.json?v=20261215064120')).json();
+  if (m.meshFile) { state.meshes ||= {}; state.meshes[m.meshFile] ||= await (await fetch('../replay/' + m.meshFile + '?v=20261215064120')).json(); m.meshes = state.meshes[m.meshFile]; }
+  return m;
+}
+let toastT;
+function toast(text) { const t = $('#toast'); t.textContent = text; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 7000); }
+
+/* toggles */
+function bindToggle(id, get, set) {
+  const b = $(id); b.setAttribute('aria-pressed', get());
+  b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); set(v); };
+}
+viewer.showGrip = pref.grip ?? (!coarse && !matchMedia('(max-width:820px)').matches);
+bindToggle('#t-grip', () => viewer.showGrip, v => { viewer.showGrip = v; pref.grip = v; savePref(); });
+viewer.showBird = pref.bird ?? !matchMedia('(max-width:820px)').matches;
+bindToggle('#t-bird', () => viewer.showBird, v => { viewer.showBird = v; pref.bird = v; savePref(); });
+$('#t-view').onclick = () => viewer.rig && viewer.frameCamera();
+$('#t-info').onclick = () => { const on = $('#t-info').getAttribute('aria-pressed') !== 'true'; $('#t-info').setAttribute('aria-pressed', on); $('#hud2').hidden = !on; };
+const setMore = open => { $('#menu').hidden = !open; $('#more').setAttribute('aria-expanded', open); };
+$('#more').onclick = e => { e.stopPropagation(); setMore($('#menu').hidden); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) setMore(false); });
+
+/* stats + gripper frame overlay */
+let frames = 0, bytes = 0, lastStat = performance.now();
+(function stats() {
+  const now = performance.now();
+  const gf = $('#gripframe'), gb = viewer.gripBox;
+  if (gb) { gf.hidden = false; Object.assign(gf.style, { right: gb.right + 'px', bottom: gb.bottom + 'px', width: gb.w + 'px', height: gb.h + 'px' }); } else gf.hidden = true;
+  const bf = $('#birdframe'), bb = viewer.birdBox;
+  if (bb) { bf.hidden = false; Object.assign(bf.style, { right: bb.right + 'px', bottom: bb.bottom + 'px', width: bb.w + 'px', height: bb.h + 'px' }); } else bf.hidden = true;
+  if (now - lastStat > 1000) {
+    const hz = frames * 1000 / (now - lastStat), kbps = bytes * 8 / 1000 / ((now - lastStat) / 1000);
+    const nb = viewer.rig ? viewer.rig.bodies.length : 0;
+    $('#s-stream').textContent = hz < 1 ? `pose stream idle · ${nb} bodies × 6-DoF` : `pose stream ${hz.toFixed(0)} Hz · ${nb} bodies × 6-DoF · ${kbps.toFixed(0)} kbit/s`;
+    frames = 0; bytes = 0; lastStat = now;
+  }
+  requestAnimationFrame(stats);
+})();
+
+/* socket */
+let ws, authSeen = 0;
+function connect() {
+  let url = BACKEND;
+  if (!url) { const u = new URL('ws', location.href); u.protocol = u.protocol.replace('http', 'ws'); url = u; }
+  ws = new WebSocket(url); ws.binaryType = 'arraybuffer'; authSeen = 0;
+  ws.onopen = () => {
+    state.everConnected = true; $('#offline').hidden = true; setConn(true);
+    if (CODE) ws.send(JSON.stringify({ type: 'hello', code: CODE }));
+    if (state.current) watch(state.current);
+  };
+  ws.onclose = () => {
+    setConn(false);
+    if (!state.everConnected) $('#offline').hidden = false;
+    setTimeout(connect, state.everConnected ? 1500 : 5000);
+  };
+  ws.onmessage = ev => {
+    if (typeof ev.data !== 'string') {
+      const idx = new Uint32Array(ev.data, 0, 1)[0];
+      const u = state.units[idx];
+      if (!u || u.id !== state.current || !viewer.rig) return;
+      frames++; bytes += ev.data.byteLength;
+      return viewer.pushLive(new Float32Array(ev.data, 4));
+    }
+    const m = JSON.parse(ev.data);
+    if (m.type === 'fleet') onFleet(m);
+    else if (m.type === 'budget') onBudget(m);
+    else if (m.type === 'auth') {
+      state.auth = m; authSeen++;
+      // The server sends one auth on connect (before our hello), then one in reply to the hello.
+      if (CODE && m.control === true) { keyStore.set(CODE); if (keyFromUrl) { stripKeyFromUrl(); keyFromUrl = false; } }
+      else if (CODE && m.control === false && authSeen >= 2) keyStore.clear();   // hello rejected: revoked or wrong key
+      showForget(); onBudget(state.budget || { spent: 0, cap: 14, model: '' }); updateHeader(); }
+    else if (m.type === 'notice') toast(m.text);
+    else if (m.type === 'history') { if (m.robot === state.current) { chat.clear(); m.events.forEach(e => chat.add(e, { scroll: false, quiet: true })); $('#log').scrollTop = 1e9; showEmpty(); } }
+    else if (m.type === 'chat') { if (m.robot === state.current) { chat.add(m); showEmpty(); } }
+  };
+}
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+function setConn(on) { const c = $('#conn'); c.classList.toggle('on', on); c.title = on ? 'Connected to the live robots' : 'Reconnecting…'; }
+
+function onBudget(b) {
+  state.budget = b;
+  const a = state.auth;
+  if (a.public && a.cap != null) {   // public deployment: show this visitor's own allowance
+    const used = a.cap - (a.remaining ?? a.cap);
+    $('#spendlabel').textContent = 'Budget';
+    $('#spent').textContent = '$' + used.toFixed(2); $('#cap').textContent = '$' + a.cap.toFixed(0);
+    $('#meterb').style.width = Math.min(100, 100 * used / a.cap) + '%';
+  } else {
+    $('#spent').textContent = '$' + b.spent.toFixed(2);
+    $('#cap').textContent = '$' + b.cap.toFixed(0);
+    $('#meterb').style.width = Math.min(100, 100 * b.spent / b.cap) + '%';
+  }
+  if (b.models) state.modelList = b.models;
+}
+const modelLabel = id => (state.modelList || []).find(m => m.id === id)?.label || id || '';
+const MODEL_BLURB = {
+  'claude-opus-5-5': 'Most reliable on multi-step robot tasks',
+  'claude-sonnet-5-5': 'Faster and cheaper, good for simple tasks',
+  'claude-haiku-5-5': 'Fastest, best for single moves',
+};
+function updateModel(u, running, canDrive) {
+  const btn = $('#model-btn'), menu = $('#model-menu');
+  const list = [...(state.modelList || [])];
+  if (u.model && !list.some(m => m.id === u.model)) list.push({ id: u.model, label: u.model });
+  $('#model-name').textContent = modelLabel(u.model) || 'Claude';
+  btn.disabled = running || !canDrive || u.status !== 'idle';
+  btn.title = !canDrive ? 'View-only: an invite link is needed to change the model.'
+    : running ? 'Claude is working. Switch models after this run.' : '';
+  if (btn.disabled) setModelMenu(false);
+  menu.innerHTML = list.map(m => `<button type="button" class="mopt" role="option" data-id="${esc(m.id)}" aria-selected="${m.id === u.model}">
+      <b>${esc(m.label)}</b><svg class="ck" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 9.5l3.5 3.5 7.5-8"/></svg>
+      <small>${esc(MODEL_BLURB[m.id] || '')}</small></button>`).join('') + '<div class="mnote">Switching starts a new conversation.</div>';
+}
+function setModelMenu(open) { $('#model-menu').hidden = !open; $('#model-btn').setAttribute('aria-expanded', open); }
+const ICON = {
+  panda: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 21h8M9 21v-5l3-6 6-2M18 8l1.5 3M18 8l2-1"/><circle cx="12" cy="10" r="1.4"/><circle cx="9" cy="16" r="1.4"/></svg>',
+  xarm7: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 21h9M8.5 21v-6l2-6 7 1M17.5 10v3M16 13h3"/><circle cx="10.5" cy="9" r="1.4"/></svg>',
+  so101: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 21h7M9.5 21v-4l4-7 4 3M17.5 13l1.5 2.5M17.5 13l-1 3"/><circle cx="13.5" cy="10" r="1.3"/></svg>',
+};
+function onFleet(m) {
+  state.units = m.units;
+  onBudget(m.budget);
+  const list = $('#list'); list.innerHTML = '';
+  for (const u of m.units) {
+    const b = document.createElement('button'); b.className = 'rb';
+    b.setAttribute('aria-current', u.id === state.current);
+    b.innerHTML = `<span class="av">${ICON[u.robotKey] || ''}</span>
+      <span><span class="nm">${esc(u.title)}</span><span class="sub"><span class="st ${u.status === 'running' ? 'running' : ''}"></span>${esc(u.robot)}${u.status === 'running' ? ' · working' : ''}</span></span>`;
+    b.onclick = () => select(u.id);
+    list.appendChild(b);
+  }
+  if (!state.current) select(m.units[0].id); else updateHeader();
+}
+const cur = () => state.units.find(u => u.id === state.current);
+const ICON_SEND = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>';
+const ICON_STOP = '<svg width="12" height="12" viewBox="0 0 12 12"><rect width="12" height="12" rx="2" fill="currentColor"/></svg>';
+function updateHeader() {
+  const u = cur(); if (!u) return;
+  const running = u.status === 'running';
+  $('#c-title').textContent = u.title;
+  const ml = u.model ? ` · ${modelLabel(u.model)}` : '';
+  $('#m-title').textContent = u.title; $('#m-sub').textContent = `${u.robot}${ml} · ` + (running ? 'Claude is working…' : 'idle');
+  $('#c-sub').innerHTML = `<span class="st ${running ? 'running' : ''}"></span>${esc(u.robot)} · ${running ? 'Claude is working' : 'idle'}`;
+  $('#conv').innerHTML = u.turns ? `<span>Conversation: <b>${u.turns}</b> instruction${u.turns > 1 ? 's' : ''}; Claude remembers them. Reset or Shuffle starts fresh.</span>` : '';
+  const canDrive = !state.auth.public || state.auth.control;
+  updateModel(u, running, canDrive);
+  const tasks = $('#tasks'); tasks.innerHTML = '';
+  for (const t of u.tasks) {
+    // suggestions are just text: clicking one puts it in the box (any time, even mid-run) to edit or send
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'task'; b.textContent = t.label;
+    b.title = t.prompt; b.disabled = !canDrive;
+    b.onclick = () => { const i = $('#inp'); i.value = t.prompt; i.focus(); autosize(); updateHeader(); };
+    tasks.appendChild(b);
+  }
+  $('#form').hidden = !canDrive;
+  let vo = $('#viewonly');
+  if (!canDrive) {
+    if (!vo) { vo = document.createElement('div'); vo.id = 'viewonly'; vo.className = 'viewonly'; $('#form').before(vo); }
+    vo.textContent = 'You can watch these robots live. To give them instructions you need an invite link.';
+  } else vo?.remove();
+  const stop = running && !$('#inp').value.trim();
+  const sb = $('#send');
+  sb.classList.toggle('stop', stop); sb.innerHTML = stop ? ICON_STOP : ICON_SEND; sb.setAttribute('aria-label', stop ? 'Stop' : 'Send');
+  $('#inp').placeholder = running ? 'Guide Claude mid-task (it reads this on its next turn)…' : 'Tell the robot what to do…';
+  $('#b-reset').disabled = $('#b-shuffle').disabled = running || !(!state.auth.public || state.auth.control);
+  document.querySelectorAll('#list .rb').forEach((b, i) => b.setAttribute('aria-current', state.units[i].id === state.current));
+}
+async function select(id) {
+  state.current = id;
+  updateHeader();
+  chat.clear();
+  if (!state.models[id]) state.models[id] = await fetchModel(id);
+  if (state.current !== id) return;
+  viewer.load(state.models[id]);
+  $('#s-sim').textContent = `MuJoCo · ${state.models[id].geoms.length} geoms · ${Object.keys(state.models[id].meshes).length} meshes`;
+  watch(id);
+}
+function watch(id) { send({ type: 'watch', id }); }
+function say(text) { send({ type: 'say', id: state.current, text }); }
+
+function showEmpty() {
+  const log = $('#log');
+  log.querySelector('.empty')?.remove();
+  const empty = chat.isEmpty();
+  $('#chat').classList.toggle('is-empty', empty);
+  if (empty) {
+    const d = document.createElement('div'); d.className = 'empty';
+    d.innerHTML = `<h3>What should this robot do?</h3><div>Type an instruction or start from a suggestion. Follow-ups like "now put it back" work: Claude keeps the conversation.</div>`;
+    log.appendChild(d);
+  }
+}
+
+/* inputs */
+$('#form').onsubmit = ev => {
+  ev.preventDefault();
+  const v = $('#inp').value.trim();
+  if (!v) { if (cur()?.status === 'running') send({ type: 'stop', id: state.current }); return; }
+  say(v); $('#inp').value = ''; autosize(); updateHeader();
+  if (phone.matches) $('#inp').blur();
+};
+const autosize = () => { const t = $('#inp'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; };
+$('#inp').addEventListener('input', () => { autosize(); updateHeader(); });
+$('#inp').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); $('#form').requestSubmit(); } });
+$('#model-btn').onclick = e => { e.stopPropagation(); setModelMenu($('#model-menu').hidden); };
+$('#model-menu').onclick = e => {
+  const o = e.target.closest('.mopt'); if (!o) return;
+  e.stopPropagation(); setModelMenu(false);
+  const u = cur(); if (u && o.dataset.id !== u.model) send({ type: 'model', id: state.current, model: o.dataset.id });
+};
+document.addEventListener('click', e => { if (!e.target.closest('.mwrap')) setModelMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setModelMenu(false); });
+$('#b-reset').onclick = () => send({ type: 'reset', id: state.current });
+$('#b-shuffle').onclick = () => send({ type: 'shuffle', id: state.current });
+$('#b-obs').onclick = () => {
+  const on = $('#b-obs').getAttribute('aria-pressed') !== 'true';
+  $('#b-obs').setAttribute('aria-pressed', on);
+  chat.setShowObs(on);
+};
+$('#send').innerHTML = ICON_SEND;
+// Phones: keep the whole app inside the visible area when the on-screen keyboard opens.
+const phone = matchMedia('(max-width:820px)');
+function fitViewport() {
+  const vv = window.visualViewport, app = $('#app');
+  // pinch-zoomed (scale > 1): don't size the app to the zoomed viewport, which clips it; fall back to normal layout
+  if (!phone.matches || !vv || vv.scale > 1.01) { app.style.removeProperty('--vv-h'); app.style.removeProperty('--vv-top'); app.classList.remove('typing'); return; }
+  app.style.setProperty('--vv-h', vv.height + 'px');
+  app.style.setProperty('--vv-top', vv.offsetTop + 'px');
+  const keyboard = window.innerHeight - vv.height > 120 || (document.activeElement === $('#inp') && vv.height < screen.height * 0.6);
+  const was = app.classList.contains('typing');
+  app.classList.toggle('typing', keyboard);
+  if (keyboard && !was) requestAnimationFrame(() => { $('#log').scrollTop = 1e9; });
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+phone.addEventListener?.('change', fitViewport);
+window.addEventListener('resize', fitViewport);
+$('#inp').addEventListener('focus', () => setTimeout(fitViewport, 300));
+$('#inp').addEventListener('blur', () => setTimeout(fitViewport, 300));
+fitViewport();
+const setMenu = open => { $('#app').classList.toggle('menu-open', open); $('#burger').setAttribute('aria-expanded', open); };
+$('#burger').onclick = () => setMenu(!$('#app').classList.contains('menu-open'));
+$('#scrim').onclick = () => setMenu(false);
+$('#list').addEventListener('click', e => { if (e.target.closest('.rb')) setMenu(false); });
+if (BACKEND) $('#writeup-link').hidden = false;  // the write-up page exists on the GitHub Pages build
+showForget();
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.venv/
+third_party/
+logs/
+data/
+__pycache__/
+*.pyc
+site/
+recordings/
+MUJOCO_LOG.TXT
+runs_local/

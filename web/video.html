@@ -1,0 +1,153 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Claude Fleet video frames</title>
+<!-- Offscreen frame renderer for tools/render_video.py. Time is virtual: performance.now and
+     requestAnimationFrame are replaced so each frame renders exactly once, when the script asks. -->
+<script>
+(() => {
+  let vt = 0, q = [];
+  performance.now = () => vt;
+  window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+  window.cancelAnimationFrame = () => {};
+  window.__clock = { set(t) { vt = t; }, flush() { const k = q; q = []; k.forEach(cb => cb(vt)); } };
+})();
+</script>
+<style>
+:root{
+  --bg:#faf9f5;--side:#f3f1ea;--card:#ffffff;--ink:#141413;--dim:#6b6a64;--faint:#9a988f;--line:#e5e2d8;
+  --hover:rgba(20,20,19,.05);--active:#e9e6dc;--ubub:#efece3;--code:#f5f3ec;
+  --accent:#c6613f;--ok:#2f7d4f;--bad:#b8362b;
+  --sans:"Inter",ui-sans-serif,-apple-system,"Segoe UI",system-ui,Arial,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --spark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l1.7 6.4 5.7-3.4-3.4 5.7 6.5 1.8-6.5 1.7 3.4 5.8-5.7-3.4L12 22.5l-1.7-6.4-5.8 3.4 3.4-5.8L1.5 12l6.4-1.7-3.4-5.8 5.8 3.4z'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.spark{display:inline-block;width:20px;height:20px;flex:none;background:var(--accent);-webkit-mask:var(--spark) center/contain no-repeat;mask:var(--spark) center/contain no-repeat}
+#app{position:absolute;inset:0;display:grid;grid-template-columns:820px 460px}
+#stage{position:relative;overflow:hidden;background:#0e0e0d}
+#stage canvas{display:block;width:100%;height:100%}
+.hpill{position:absolute;left:14px;top:12px;display:inline-flex;gap:7px;align-items:center;padding:5px 11px;border-radius:999px;background:rgba(20,20,19,.62);color:#f2f0ea;font-size:13px}
+.hpill i{width:7px;height:7px;border-radius:50%;background:#5fbf86}
+.birdframe{position:absolute;pointer-events:none;border:1px solid rgba(255,255,255,.35);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.birdframe span{position:absolute;left:8px;top:6px;font:600 11px var(--sans);color:#fff;background:rgba(20,20,19,.55);padding:2px 6px;border-radius:5px}
+#side{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--bg)}
+.rhead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.rhead b{font-size:16px}
+.rhead span{color:var(--dim);font-size:13px}
+.rhead .sp{flex:1}
+.rhead .m{font:600 12px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--card)}
+#log{flex:1;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:10px}
+#log>*{flex:none}
+.composer{position:relative;margin:0 14px 14px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 58px 12px 14px;min-height:50px;color:var(--faint);font-size:15px;line-height:1.45;white-space:pre-wrap}
+.composer.typing{color:var(--ink)}
+.composer.hl{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent),0 0 0 9px rgba(198,97,63,.25)}
+.composer .send{position:absolute;right:9px;bottom:8px;width:32px;height:32px;border-radius:9px;background:var(--accent);display:grid;place-items:center;opacity:.35}
+.composer.typing .send{opacity:1}
+.composer i{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-3px;margin-left:1px}
+/* captions */
+#cap{position:absolute;left:20px;bottom:20px;max-width:560px;display:flex;gap:12px;align-items:flex-start;padding:13px 18px 14px;border-radius:14px;
+  background:rgba(20,20,19,.82);color:#f7f5ef;font:600 23px/1.3 var(--sans);letter-spacing:-.01em;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:20}
+#cap .n{flex:none;font:700 13px/1 var(--mono);background:var(--accent);color:#fff;border-radius:7px;padding:6px 7px;margin-top:3px}
+/* cards */
+.card{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#1a1918;color:#f2f0ea}
+.card .in{display:grid;gap:18px;justify-items:center;text-align:center;max-width:980px}
+.card .brand{display:flex;gap:12px;align-items:center;font:650 26px var(--sans);color:#d8d5cc}
+.card .brand .spark{width:30px;height:30px}
+.card h1{margin:0;font:500 50px/1.15 var(--serif);letter-spacing:-.01em}
+.card h1 em{font-style:normal;color:#e08a68}
+.card p{margin:0;color:#a6a49c;font-size:19px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js":"sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js":"sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js":"sha384-ZGqh+dJjt6z9NHsWYYt+TPDFj8y+2If7naI6a6AkkyNZyH51CVS3HTWFh0njp4k6","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js":"sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js":"sha384-df8Ij6+muzecLENB3U9Z40GSfTjNV/TbniF7LQdZiYn4nHS5Javsoo5xFTWG0EJE"}}
+</script>
+<div id="app">
+  <div id="stage">
+    <span class="hpill"><i></i><b>Franka Emika Panda</b> Sorting bench</span>
+    <div class="birdframe" id="birdframe" hidden><span>top view · safety fence</span></div>
+  </div>
+  <section id="side">
+    <div class="rhead"><span class="spark"></span><b>Sorting bench</b><span>Franka Emika Panda</span><span class="sp"></span><span class="m">claude-opus-5-5</span></div>
+    <div id="log"></div>
+    <div class="composer" id="composer"></div>
+  </section>
+</div>
+<div class="card" id="card" hidden><div class="in" id="cardin"></div></div>
+<div id="cap" hidden><span class="n" id="capn"></span><span id="capt"></span></div>
+<script type="module">
+import { Viewer } from './viewer.js';
+import { ChatLog, CHAT_CSS } from './chatlog.js';
+const $ = s => document.querySelector(s);
+document.head.insertAdjacentHTML('beforeend', `<style>${CHAT_CSS}</style>`);
+const viewer = new Viewer($('#stage'), { hdrUrl: 'env.hdr' });
+viewer.showGrip = false; viewer.showBird = true;
+const chat = new ChatLog($('#log'), { viewer });
+const R = { frames: null, nbody: 0, n: 0, events: [], shown: 0 };
+const fa = new Float32Array(1024 * 7), fb = new Float32Array(1024 * 7), fo = new Float32Array(1024 * 7);
+function frameAt(i, out) {
+  const n = R.nbody * 7, base = i * n;
+  for (let b = 0; b < R.nbody; b++) {
+    const k = b * 7;
+    for (let j = 0; j < 3; j++) out[k + j] = R.frames[base + k + j] / 10000;
+    for (let j = 3; j < 7; j++) out[k + j] = R.frames[base + k + j] / 32767;
+  }
+  return out.subarray(0, n);
+}
+function decode(b64) { const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Int16Array(u8.buffer); }
+
+window.V = {
+  async init() {
+    const m = await (await fetch('/model/sort.json')).json();
+    if (m.meshFile) m.meshes = await (await fetch(new URL(m.meshFile, location.origin + '/'))).json();
+    viewer.load(m);
+    return true;
+  },
+  camera(pos, look) {  // MuJoCo coordinates
+    const z2y = ([x, y, z]) => [x, z, -y];
+    viewer.camera.position.set(...z2y(pos)); viewer.controls.target.set(...z2y(look)); viewer.controls.update();
+  },
+  load(rec, { clear = false } = {}) {
+    R.frames = decode(rec.frames); R.nbody = rec.nbody; R.n = rec.nframes; R.events = rec.events; R.shown = 0;
+    if (clear) { chat.clear(); }
+  },
+  show(n) { for (; R.shown < Math.min(n, R.events.length); R.shown++) chat.add(R.events[R.shown], { scroll: false }); },
+  add(e) { chat.add(e, { scroll: false }); },
+  clearChat() { chat.clear(); },
+  pose(x) {
+    x = Math.max(0, Math.min(R.n - 1, x));
+    const i = Math.floor(x), j = Math.min(R.n - 1, i + 1);
+    viewer.setPoses(viewer.blend(frameAt(i, fa), frameAt(j, fb), x - i, fo.subarray(0, R.nbody * 7)));
+  },
+  caption(n, text) { $('#cap').hidden = !text; $('#capn').textContent = n; $('#capt').textContent = text || ''; },
+  captionAt(left, bottom, maxw) { Object.assign($('#cap').style, { left: left + 'px', bottom: bottom + 'px', maxWidth: maxw + 'px' }); },
+  card(html) { $('#card').hidden = !html; if (html) $('#cardin').innerHTML = html; },
+  // the chat panel's prompt box: null = placeholder, else typed text (+ blinking cursor, + "sending" highlight)
+  composer(text, cursor, hl) {
+    const c = $('#composer'), typing = text != null && text !== '';
+    c.className = 'composer' + (typing || cursor ? ' typing' : '') + (hl ? ' hl' : '');
+    const esc = s => s.replace(/[&<]/g, ch => ch === '&' ? '&amp;' : '&lt;');
+    c.innerHTML = (text == null ? 'Tell the robot what to do…' : esc(text) + (cursor ? '<i></i>' : '') + (typing ? '' : '<span style="color:var(--faint)">Tell the robot what to do…</span>')) +
+      '<span class="send"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  },
+  trim() {  // keep the newest messages visible: drop overflowing ones from the top
+    const log = $('#log'); log.scrollTop = log.scrollHeight;
+    while (log.scrollHeight > log.clientHeight + 2 && log.children.length > 1) log.firstElementChild.remove();
+  },
+  time(tms) { __clock.set(tms); },
+  flashing() { return performance.now() < (viewer.rig?.fence?.flashUntil || 0); },
+  render(tms) {
+    __clock.set(tms);
+    viewer._updateFence();  // the tick updates fence colors after the main render; do it first so both views agree
+    __clock.flush();
+    V.trim();
+    const bf = $('#birdframe'), bb = viewer.birdBox;
+    if (bb) { bf.hidden = false; Object.assign(bf.style, { right: bb.right + 'px', bottom: bb.bottom + 'px', width: bb.w + 'px', height: bb.h + 'px' }); } else bf.hidden = true;
+    return true;
+  },
+};
+V.composer(null);
+window.READY = true;
+</script>
